@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard – Farmacia Rafá{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <p class="text-muted small mb-1">Medicamentos</p>
+          <h3 class="fw-bold mb-0">{{ total_medicamentos }}</h3>
+          <small class="text-muted">Total activos</small>
+        </div>
+        <div class="icon" style="background:#E3F2FD;color:#1565C0"><i class="bi bi-capsule"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <p class="text-muted small mb-1">Clientes</p>
+          <h3 class="fw-bold mb-0">{{ total_clientes }}</h3>
+          <small class="text-muted">Registrados</small>
+        </div>
+        <div class="icon" style="background:#E8F5E9;color:#2E7D32"><i class="bi bi-people"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <p class="text-muted small mb-1">Proveedores</p>
+          <h3 class="fw-bold mb-0">{{ total_proveedores }}</h3>
+          <small class="text-muted">Total proveedores</small>
+        </div>
+        <div class="icon" style="background:#FFF3E0;color:#E65100"><i class="bi bi-truck"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <p class="text-muted small mb-1">Ventas Mes</p>
+          <h3 class="fw-bold mb-0 text-success">Q{{ "%.2f"|format(ventas_mes) }}</h3>
+          <small class="text-muted">Hoy: Q{{ "%.2f"|format(ventas_hoy) }}</small>
+        </div>
+        <div class="icon" style="background:#F3E5F5;color:#6A1B9A"><i class="bi bi-currency-dollar"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if stock_bajo > 0 %}
+<div class="alert alert-warning d-flex align-items-center gap-2 mb-4">
+  <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+  <div><strong>{{ stock_bajo }} medicamento(s) con stock bajo.</strong>
+    <a href="{{ url_for('inventario.index', filtro='stock_bajo') }}" class="ms-2">Ver inventario →</a></div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-md-8">
+    <div class="table-card p-3">
+      <h6 class="fw-bold mb-3">Ventas de los últimos 7 días</h6>
+      <canvas id="chartVentas" height="120"></canvas>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="table-card p-3 h-100">
+      <h6 class="fw-bold mb-3">⚠ Próximos a Vencer</h6>
+      {% if proximos_vencer %}
+        {% for m in proximos_vencer %}
+        <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
+          <div>
+            <div class="small fw-semibold">{{ m.nombre|truncate(25) }}</div>
+            <div class="text-muted" style="font-size:.75rem;">Vence: {{ m.fecha_vencimiento.strftime('%d/%m/%Y') }}</div>
+          </div>
+          <span class="badge bg-warning text-dark">{{ m.stock }} uds</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-muted small">No hay productos próximos a vencer.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="table-card">
+  <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+    <h6 class="fw-bold mb-0">Últimas Ventas</h6>
+    <a href="{{ url_for('ventas.index') }}" class="btn btn-sm btn-outline-primary">Ver todas</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-light"><tr>
+        <th>Número</th><th>Cliente</th><th>Total</th><th>Método</th><th>Fecha</th><th>Estado</th>
+      </tr></thead>
+      <tbody>
+        {% for v in ultimas_ventas %}
+        <tr>
+          <td><a href="{{ url_for('ventas.factura', id=v.id) }}" class="fw-semibold text-decoration-none">{{ v.numero }}</a></td>
+          <td>{{ v.cliente.nombre if v.cliente else 'Consumidor Final' }}</td>
+          <td class="fw-semibold text-success">Q{{ "%.2f"|format(v.total) }}</td>
+          <td><span class="badge bg-secondary">{{ v.metodo_pago }}</span></td>
+          <td class="small text-muted">{{ v.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+          <td><span class="badge {{ 'bg-success' if v.estado=='completada' else 'bg-danger' }}">{{ v.estado }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No hay ventas registradas.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const ctx = document.getElementById('chartVentas').getContext('2d');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: {{ ventas_semana|map(attribute='fecha')|list|tojson }},
+    datasets: [{
+      label: 'Ventas (Q)',
+      data: {{ ventas_semana|map(attribute='total')|list|tojson }},
+      backgroundColor: 'rgba(21,101,192,0.7)',
+      borderColor: '#1565C0',
+      borderWidth: 2,
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, ticks: { callback: v => 'Q' + v } } }
+  }
+});
+</script>
+{% endblock %}

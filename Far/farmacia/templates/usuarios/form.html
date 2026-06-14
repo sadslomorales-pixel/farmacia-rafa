@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Editar' if u else 'Nuevo' }} Usuario{% endblock %}
+{% block page_title %}{{ 'Editar' if u else 'Nuevo' }} Usuario{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-6">
+<div class="table-card p-4">
+  <h5 class="fw-bold mb-4">{{ 'Editar' if u else 'Nuevo' }} Usuario</h5>
+  <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Nombre completo *</label>
+      <input type="text" name="nombre" class="form-control" value="{{ u.nombre if u else '' }}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Correo electrónico *</label>
+      <input type="email" name="email" class="form-control" value="{{ u.email if u else '' }}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Contraseña {{ '(dejar vacío para no cambiar)' if u else '*' }}</label>
+      <input type="password" name="password" class="form-control" {{ '' if u else 'required' }} minlength="6">
+      <div class="form-text">Mínimo 6 caracteres.</div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Rol *</label>
+      <select name="rol" class="form-select" required>
+        {% for key, label in roles.items() %}
+        <option value="{{ key }}" {{ 'selected' if u and u.rol == key }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" name="activo" id="activo" {{ 'checked' if not u or u.activo }}>
+        <label class="form-check-label fw-semibold" for="activo">Usuario Activo</label>
+      </div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Guardar</button>
+      <a href="{{ url_for('usuarios.index') }}" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+  </form>
+</div>
+</div></div>
+{% endblock %}

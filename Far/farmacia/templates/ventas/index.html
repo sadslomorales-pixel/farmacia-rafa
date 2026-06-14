@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Ventas{% endblock %}
+{% block page_title %}Ventas{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="fw-bold mb-0">Ventas</h5>
+  {% if current_user.rol != 'recepcionista' %}
+  <a href="{{ url_for('ventas.nueva') }}" class="btn btn-success btn-sm"><i class="bi bi-plus-lg me-1"></i>Nueva Venta</a>
+  {% endif %}
+</div>
+<div class="table-card mb-3 p-3">
+  <form class="row g-2" method="GET">
+    <div class="col-md-4"><input type="text" name="q" class="form-control form-control-sm" placeholder="Buscar por número..." value="{{ q }}"></div>
+    <div class="col-md-3"><input type="date" name="fecha_desde" class="form-control form-control-sm" value="{{ fecha_desde }}"></div>
+    <div class="col-md-3"><input type="date" name="fecha_hasta" class="form-control form-control-sm" value="{{ fecha_hasta }}"></div>
+    <div class="col-md-2"><button class="btn btn-primary btn-sm w-100"><i class="bi bi-search"></i></button></div>
+  </form>
+</div>
+<div class="table-card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light"><tr><th>Número</th><th>Cliente</th><th>Cajero</th><th>Subtotal</th><th>Descuento</th><th>Total</th><th>Pago</th><th>Fecha</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        {% for v in ventas %}
+        <tr>
+          <td><a href="{{ url_for('ventas.factura', id=v.id) }}" class="fw-semibold text-decoration-none">{{ v.numero }}</a></td>
+          <td>{{ v.cliente.nombre if v.cliente else 'Consumidor Final' }}</td>
+          <td class="small">{{ v.usuario.nombre }}</td>
+          <td>Q{{ "%.2f"|format(v.subtotal) }}</td>
+          <td class="text-danger">{{ ('Q' + "%.2f"|format(v.descuento)) if v.descuento else '—' }}</td>
+          <td class="fw-semibold text-success">Q{{ "%.2f"|format(v.total) }}</td>
+          <td><span class="badge bg-secondary">{{ v.metodo_pago }}</span></td>
+          <td class="small text-muted">{{ v.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+          <td><span class="badge {{ 'bg-success' if v.estado=='completada' else 'bg-danger' }}">{{ v.estado }}</span></td>
+          <td>
+            <a href="{{ url_for('ventas.factura', id=v.id) }}" class="btn btn-xs btn-outline-primary" title="Ver factura"><i class="bi bi-receipt"></i></a>
+            {% if current_user.rol == 'administrador' and v.estado == 'completada' %}
+            <form method="POST" action="{{ url_for('ventas.anular', id=v.id) }}" class="d-inline" onsubmit="return confirm('¿Anular venta?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-xs btn-outline-danger ms-1" title="Anular"><i class="bi bi-x-circle"></i></button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="10" class="text-center text-muted py-5">No hay ventas registradas.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="p-2 small border-top d-flex justify-content-between text-muted">
+    <span>{{ ventas|length }} registros</span>
+    <span class="fw-semibold text-success">Total: Q{{ "%.2f"|format(ventas|selectattr('estado','eq','completada')|sum(attribute='total')) }}</span>
+  </div>
+</div>
+<style>.btn-xs{padding:.2rem .5rem;font-size:.75rem;}</style>
+{% endblock %}

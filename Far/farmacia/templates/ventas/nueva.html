@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+{% block title %}Nueva Venta{% endblock %}
+{% block page_title %}Nueva Venta{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="table-card p-3 mb-3">
+      <h6 class="fw-bold mb-3">Buscar Medicamento</h6>
+      <div class="input-group">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="text" id="buscarMed" class="form-control" placeholder="Escribe el nombre del medicamento...">
+      </div>
+      <div id="resultados" class="mt-2"></div>
+    </div>
+
+    <div class="table-card p-0">
+      <div class="p-3 border-bottom"><h6 class="fw-bold mb-0">Productos Agregados</h6></div>
+      <div class="table-responsive">
+        <table class="table mb-0 align-middle" id="tablaProductos">
+          <thead class="table-light"><tr><th>Producto</th><th>Precio</th><th>Cantidad</th><th>Subtotal</th><th></th></tr></thead>
+          <tbody id="cuerpoTabla">
+            <tr id="filaVacia"><td colspan="5" class="text-center text-muted py-4">Agrega productos usando el buscador.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="table-card p-3">
+      <h6 class="fw-bold mb-3">Resumen de Venta</h6>
+      <form method="POST" id="formVenta">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div id="inputsOcultos"></div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Cliente (Opcional)</label>
+          <select name="cliente_id" class="form-select form-select-sm">
+            <option value="">Consumidor Final</option>
+            {% for c in clientes %}
+            <option value="{{ c.id }}">{{ c.nombre }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Fecha</label>
+          <input type="text" class="form-control form-control-sm" value="{{ '' }}" readonly style="background:#f8f9fa;">
+        </div>
+        <hr>
+        <div class="d-flex justify-content-between mb-1">
+          <span class="text-muted">Subtotal:</span>
+          <span id="lblSubtotal" class="fw-semibold">Q0.00</span>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Descuento (Q)</label>
+          <input type="number" name="descuento" id="inputDescuento" class="form-control form-control-sm" min="0" step="0.01" value="0">
+        </div>
+        <div class="d-flex justify-content-between mb-3 border-top pt-2">
+          <span class="fw-bold">TOTAL:</span>
+          <span id="lblTotal" class="fw-bold fs-5 text-success">Q0.00</span>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Método de Pago</label>
+          <select name="metodo_pago" class="form-select form-select-sm">
+            <option value="efectivo">Efectivo</option>
+            <option value="tarjeta">Tarjeta</option>
+            <option value="transferencia">Transferencia</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Observaciones</label>
+          <textarea name="observaciones" class="form-control form-control-sm" rows="2"></textarea>
+        </div>
+        <button type="submit" class="btn btn-success w-100" id="btnGuardar">
+          <i class="bi bi-bag-check me-1"></i>Guardar Venta
+        </button>
+        <a href="{{ url_for('ventas.index') }}" class="btn btn-outline-secondary w-100 mt-2">Cancelar</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+let items = [];
+let contador = 0;
+
+const buscar = document.getElementById('buscarMed');
+const resultados = document.getElementById('resultados');
+
+buscar.addEventListener('input', async function() {
+  const q = this.value.trim();
+  if (q.length < 2) { resultados.innerHTML = ''; return; }
+  const res = await fetch(`/medicamentos/buscar_json?q=${encodeURIComponent(q)}`);
+  const data = await res.json();
+  if (!data.length) { resultados.innerHTML = '<p class="text-muted small mt-1">Sin resultados.</p>'; return; }
+  resultados.innerHTML = `<div class="list-group mt-1">` +
+    data.map(m => `<button type="button" class="list-group-item list-group-item-action py-2"
+      onclick="agregar(${m.id},'${m.nombre.replace(/'/g,"\\'")}',${m.precio},${m.stock})">
+      <div class="d-flex justify-content-between">
+        <span class="fw-semibold">${m.nombre}</span>
+        <span class="text-success fw-bold">Q${m.precio.toFixed(2)}</span>
+      </div>
+      <small class="text-muted">Código: ${m.codigo} | Stock: ${m.stock}</small>
+    </button>`).join('') + `</div>`;
+});
+
+function agregar(id, nombre, precio, stock) {
+  resultados.innerHTML = '';
+  buscar.value = '';
+  const existing = items.find(i => i.id === id);
+  if (existing) { existing.cantidad++; renderTabla(); return; }
+  items.push({ id, nombre, precio, cantidad: 1, stock });
+  renderTabla();
+}
+
+function renderTabla() {
+  const tbody = document.getElementById('cuerpoTabla');
+  const inputsOcultos = document.getElementById('inputsOcultos');
+  if (!items.length) {
+    tbody.innerHTML = '<tr id="filaVacia"><td colspan="5" class="text-center text-muted py-4">Agrega productos usando el buscador.</td></tr>';
+    inputsOcultos.innerHTML = '';
+    actualizarTotales();
+    return;
+  }
+  tbody.innerHTML = items.map((it, idx) => `
+    <tr>
+      <td><div class="fw-semibold small">${it.nombre}</div></td>
+      <td>Q${it.precio.toFixed(2)}</td>
+      <td style="width:100px">
+        <input type="number" class="form-control form-control-sm" min="1" max="${it.stock}"
+          value="${it.cantidad}" onchange="cambiarCant(${idx}, this.value)">
+      </td>
+      <td class="fw-semibold text-success">Q${(it.precio*it.cantidad).toFixed(2)}</td>
+      <td><button type="button" class="btn btn-xs btn-outline-danger" onclick="quitar(${idx})"><i class="bi bi-x"></i></button></td>
+    </tr>`).join('');
+
+  inputsOcultos.innerHTML = items.map((it, idx) => `
+    <input type="hidden" name="med_id_${idx}" value="${it.id}">
+    <input type="hidden" name="cantidad_${idx}" value="${it.cantidad}">
+    <input type="hidden" name="precio_${idx}" value="${it.precio}">`).join('');
+  actualizarTotales();
+}
+
+function cambiarCant(idx, val) {
+  items[idx].cantidad = Math.max(1, Math.min(parseInt(val)||1, items[idx].stock));
+  renderTabla();
+}
+
+function quitar(idx) { items.splice(idx,1); renderTabla(); }
+
+function actualizarTotales() {
+  const subtotal = items.reduce((s,it) => s + it.precio*it.cantidad, 0);
+  const desc = parseFloat(document.getElementById('inputDescuento').value)||0;
+  document.getElementById('lblSubtotal').textContent = 'Q'+subtotal.toFixed(2);
+  document.getElementById('lblTotal').textContent = 'Q'+(subtotal-desc).toFixed(2);
+}
+
+document.getElementById('inputDescuento').addEventListener('input', actualizarTotales);
+
+document.getElementById('formVenta').addEventListener('submit', function(e) {
+  if (!items.length) { e.preventDefault(); alert('Agrega al menos un producto.'); }
+});
+
+// Set date
+document.querySelector('input[readonly]').value = new Date().toLocaleString('es-GT');
+</script>
+<style>.btn-xs{padding:.15rem .4rem;font-size:.75rem;}</style>
+{% endblock %}

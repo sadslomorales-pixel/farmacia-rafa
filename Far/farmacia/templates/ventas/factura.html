@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Factura {{ venta.numero }}{% endblock %}
+{% block page_title %}Factura / Recibo{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-lg-7">
+  <div class="d-flex gap-2 mb-3 no-print">
+    <button onclick="window.print()" class="btn btn-primary btn-sm"><i class="bi bi-printer me-1"></i>Imprimir</button>
+    <a href="{{ url_for('ventas.index') }}" class="btn btn-outline-secondary btn-sm">Volver</a>
+    <a href="{{ url_for('ventas.nueva') }}" class="btn btn-success btn-sm"><i class="bi bi-plus-lg me-1"></i>Nueva Venta</a>
+  </div>
+  <div class="table-card p-4" id="factura">
+    <div class="text-center mb-3">
+      <div style="background:linear-gradient(135deg,#0D47A1,#1976D2);width:50px;height:50px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto .5rem;">
+        <i class="bi bi-plus-circle-fill text-white fs-4"></i>
+      </div>
+      <h4 class="fw-bold mb-0">FARMACIA RAFÁ</h4>
+      <small class="text-muted">Sistema de Gestión</small>
+    </div>
+    <div class="d-flex justify-content-between mb-3 border-top border-bottom py-2">
+      <div>
+        <div class="small text-muted">Factura No.</div>
+        <div class="fw-bold">{{ venta.numero }}</div>
+      </div>
+      <div class="text-end">
+        <div class="small text-muted">Fecha</div>
+        <div class="fw-semibold">{{ venta.created_at.strftime('%d/%m/%Y %H:%M') }}</div>
+      </div>
+    </div>
+    <div class="row mb-3">
+      <div class="col-6">
+        <div class="small text-muted">Cliente</div>
+        <div class="fw-semibold">{{ venta.cliente.nombre if venta.cliente else 'Consumidor Final' }}</div>
+        {% if venta.cliente and venta.cliente.telefono %}
+        <div class="small text-muted">Tel: {{ venta.cliente.telefono }}</div>
+        {% endif %}
+      </div>
+      <div class="col-6 text-end">
+        <div class="small text-muted">Atendido por</div>
+        <div class="fw-semibold">{{ venta.usuario.nombre }}</div>
+      </div>
+    </div>
+    <table class="table table-sm mb-3">
+      <thead class="table-dark"><tr><th>Producto</th><th class="text-center">Cant.</th><th class="text-end">Precio</th><th class="text-end">Subtotal</th></tr></thead>
+      <tbody>
+        {% for d in venta.detalles %}
+        <tr>
+          <td>{{ d.medicamento.nombre }}</td>
+          <td class="text-center">{{ d.cantidad }}</td>
+          <td class="text-end">Q{{ "%.2f"|format(d.precio_unitario) }}</td>
+          <td class="text-end">Q{{ "%.2f"|format(d.subtotal) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><td colspan="3" class="text-end">Subtotal:</td><td class="text-end">Q{{ "%.2f"|format(venta.subtotal) }}</td></tr>
+        {% if venta.descuento %}<tr class="text-danger"><td colspan="3" class="text-end">Descuento:</td><td class="text-end">-Q{{ "%.2f"|format(venta.descuento) }}</td></tr>{% endif %}
+        <tr class="fw-bold"><td colspan="3" class="text-end fs-5">TOTAL:</td><td class="text-end fs-5 text-success">Q{{ "%.2f"|format(venta.total) }}</td></tr>
+      </tfoot>
+    </table>
+    <div class="d-flex justify-content-between small text-muted">
+      <span>Pago: <strong>{{ venta.metodo_pago }}</strong></span>
+      <span class="badge {{ 'bg-success' if venta.estado=='completada' else 'bg-danger' }}">{{ venta.estado }}</span>
+    </div>
+    {% if venta.observaciones %}
+    <div class="mt-2 small text-muted border-top pt-2">{{ venta.observaciones }}</div>
+    {% endif %}
+    <div class="text-center mt-3 small text-muted">Gracias por su compra<br>¡Vuelva pronto!</div>
+  </div>
+</div>
+</div>
+<style>
+@media print {
+  .no-print, #sidebar, #topbar { display: none !important; }
+  #main { margin-left: 0 !important; }
+  .page-content { padding: 0 !important; }
+  #factura { box-shadow: none !important; border: none !important; }
+}
+</style>
+{% endblock %}

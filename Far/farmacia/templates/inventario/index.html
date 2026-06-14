@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}Inventario{% endblock %}
+{% block page_title %}Inventario{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="fw-bold mb-0">Reporte de Inventario</h5>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('reportes.inventario_excel') }}" class="btn btn-success btn-sm"><i class="bi bi-file-excel me-1"></i>Excel</a>
+  </div>
+</div>
+
+<div class="row g-2 mb-3">
+  {% for label, val, icon, color in [
+    ('Todos','todos','boxes','primary'),
+    ('Stock Bajo','stock_bajo','exclamation-triangle','warning'),
+    ('Sin Stock','sin_stock','x-circle','danger'),
+    ('Vencidos','vencidos','calendar-x','dark'),
+    ('Próx. Vencer','proximos_vencer','clock-history','info'),
+  ] %}
+  <div class="col-auto">
+    <a href="{{ url_for('inventario.index', filtro=val) }}"
+       class="btn btn-sm btn-{{ color if filtro == val else 'outline-'+color }}">
+      <i class="bi bi-{{ icon }} me-1"></i>{{ label }}
+    </a>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="table-card mb-3 p-3">
+  <form class="row g-2" method="GET">
+    <input type="hidden" name="filtro" value="{{ filtro }}">
+    <div class="col-md-8">
+      <input type="text" name="q" class="form-control form-control-sm" placeholder="Buscar medicamento..." value="{{ q }}">
+    </div>
+    <div class="col-md-4">
+      <button class="btn btn-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Buscar</button>
+    </div>
+  </form>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <div class="stat-card">
+      <p class="text-muted small mb-1">Valor Total Inventario</p>
+      <h4 class="fw-bold text-success mb-0">Q{{ "%.2f"|format(valor_total) }}</h4>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <p class="text-muted small mb-1">Productos en esta vista</p>
+      <h4 class="fw-bold mb-0">{{ medicamentos|length }}</h4>
+    </div>
+  </div>
+</div>
+
+<div class="table-card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr><th>Código</th><th>Nombre</th><th>Categoría</th><th>Stock</th><th>P. Venta</th><th>Valor Total</th><th>Vence</th></tr>
+      </thead>
+      <tbody>
+        {% for m in medicamentos %}
+        <tr class="{{ 'table-danger' if m.stock == 0 or m.vencido else ('table-warning' if m.stock_bajo else '') }}">
+          <td><code class="text-primary">{{ m.codigo }}</code></td>
+          <td class="fw-semibold">{{ m.nombre }}</td>
+          <td><span class="badge bg-light text-dark border">{{ m.categoria.nombre }}</span></td>
+          <td>
+            <span class="badge {{ 'bg-danger' if m.stock == 0 else ('bg-warning text-dark' if m.stock_bajo else 'bg-success') }}">
+              {{ m.stock }}
+            </span>
+            <small class="text-muted ms-1">mín: {{ m.stock_minimo }}</small>
+          </td>
+          <td>Q{{ "%.2f"|format(m.precio_venta) }}</td>
+          <td class="fw-semibold">Q{{ "%.2f"|format(m.stock * m.precio_venta) }}</td>
+          <td class="small {{ 'text-danger fw-semibold' if m.vencido else 'text-muted' }}">
+            {{ m.fecha_vencimiento.strftime('%d/%m/%Y') if m.fecha_vencimiento else '—' }}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-5">No hay resultados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

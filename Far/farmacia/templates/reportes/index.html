@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Reportes{% endblock %}
+{% block page_title %}Reportes{% endblock %}
+{% block content %}
+<h5 class="fw-bold mb-4">Reportes</h5>
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="table-card p-4">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="icon" style="background:#E8F5E9;color:#2E7D32;width:52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;">
+          <i class="bi bi-cart3"></i>
+        </div>
+        <div>
+          <h6 class="fw-bold mb-0">Reporte de Ventas</h6>
+          <small class="text-muted">Historial y totales por período</small>
+        </div>
+      </div>
+      <a href="{{ url_for('reportes.ventas') }}" class="btn btn-success btn-sm me-2">
+        <i class="bi bi-table me-1"></i>Ver Reporte
+      </a>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="table-card p-4">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="icon" style="background:#E3F2FD;color:#1565C0;width:52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;">
+          <i class="bi bi-boxes"></i>
+        </div>
+        <div>
+          <h6 class="fw-bold mb-0">Reporte de Inventario</h6>
+          <small class="text-muted">Stock actual y valorización</small>
+        </div>
+      </div>
+      <a href="{{ url_for('reportes.inventario') }}" class="btn btn-primary btn-sm me-2">
+        <i class="bi bi-table me-1"></i>Ver Reporte
+      </a>
+      <a href="{{ url_for('reportes.inventario_excel') }}" class="btn btn-outline-success btn-sm">
+        <i class="bi bi-file-excel me-1"></i>Excel
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

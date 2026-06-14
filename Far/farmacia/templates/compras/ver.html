@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Compra {{ compra.numero }}{% endblock %}
+{% block page_title %}Detalle de Compra{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+  <div class="d-flex gap-2 mb-3">
+    <a href="{{ url_for('compras.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Volver</a>
+    <button onclick="window.print()" class="btn btn-primary btn-sm"><i class="bi bi-printer me-1"></i>Imprimir</button>
+  </div>
+  <div class="table-card p-4">
+    <div class="d-flex justify-content-between align-items-start mb-4">
+      <div>
+        <h5 class="fw-bold mb-1">Compra #{{ compra.numero }}</h5>
+        <p class="text-muted small mb-0">{{ compra.created_at.strftime('%d/%m/%Y %H:%M') }}</p>
+      </div>
+      <span class="badge fs-6 {{ 'bg-success' if compra.estado=='recibida' else ('bg-warning text-dark' if compra.estado=='pendiente' else 'bg-danger') }}">
+        {{ compra.estado|upper }}
+      </span>
+    </div>
+    <div class="row mb-4">
+      <div class="col-md-6">
+        <div class="p-3 bg-light rounded">
+          <div class="small text-muted mb-1">Proveedor</div>
+          <div class="fw-bold">{{ compra.proveedor.nombre }}</div>
+          {% if compra.proveedor.telefono %}<div class="small">Tel: {{ compra.proveedor.telefono }}</div>{% endif %}
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="p-3 bg-light rounded">
+          <div class="small text-muted mb-1">Registrado por</div>
+          <div class="fw-bold">{{ compra.usuario.nombre }}</div>
+          <div class="small">{{ compra.usuario.rol_display() }}</div>
+        </div>
+      </div>
+    </div>
+    <table class="table table-bordered mb-4">
+      <thead class="table-dark"><tr><th>Medicamento</th><th class="text-center">Cantidad</th><th class="text-end">Precio Unit.</th><th class="text-end">Subtotal</th></tr></thead>
+      <tbody>
+        {% for d in compra.detalles %}
+        <tr>
+          <td>{{ d.medicamento.nombre }}<br><small class="text-muted">{{ d.medicamento.codigo }}</small></td>
+          <td class="text-center fw-semibold">{{ d.cantidad }}</td>
+          <td class="text-end">Q{{ "%.2f"|format(d.precio_unitario) }}</td>
+          <td class="text-end fw-semibold">Q{{ "%.2f"|format(d.subtotal) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><td colspan="3" class="text-end fw-bold fs-5">TOTAL:</td>
+            <td class="text-end fw-bold fs-5 text-primary">Q{{ "%.2f"|format(compra.total) }}</td></tr>
+      </tfoot>
+    </table>
+    {% if compra.observaciones %}
+    <div class="p-3 bg-light rounded small"><strong>Observaciones:</strong> {{ compra.observaciones }}</div>
+    {% endif %}
+  </div>
+</div></div>
+{% endblock %}

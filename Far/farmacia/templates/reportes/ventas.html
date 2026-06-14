@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}Reporte de Ventas{% endblock %}
+{% block page_title %}Reporte de Ventas{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="fw-bold mb-0">Reporte de Ventas</h5>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('reportes.ventas_excel', fecha_desde=fecha_desde, fecha_hasta=fecha_hasta) }}" class="btn btn-success btn-sm">
+      <i class="bi bi-file-excel me-1"></i>Excel
+    </a>
+    <a href="{{ url_for('reportes.ventas_pdf', fecha_desde=fecha_desde, fecha_hasta=fecha_hasta) }}" class="btn btn-danger btn-sm">
+      <i class="bi bi-file-pdf me-1"></i>PDF
+    </a>
+  </div>
+</div>
+
+<div class="table-card mb-3 p-3">
+  <form class="row g-2" method="GET">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Desde</label>
+      <input type="date" name="fecha_desde" class="form-control form-control-sm" value="{{ fecha_desde }}">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Hasta</label>
+      <input type="date" name="fecha_hasta" class="form-control form-control-sm" value="{{ fecha_hasta }}">
+    </div>
+    <div class="col-md-4 d-flex align-items-end">
+      <button class="btn btn-primary btn-sm w-100"><i class="bi bi-filter me-1"></i>Filtrar</button>
+    </div>
+  </form>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3">
+    <div class="stat-card">
+      <p class="text-muted small mb-1">Total Ventas</p>
+      <h4 class="fw-bold text-success mb-0">Q{{ "%.2f"|format(total) }}</h4>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card">
+      <p class="text-muted small mb-1">Transacciones</p>
+      <h4 class="fw-bold mb-0">{{ ventas|length }}</h4>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card">
+      <p class="text-muted small mb-1">Promedio por Venta</p>
+      <h4 class="fw-bold mb-0">Q{{ "%.2f"|format(total / ventas|length if ventas|length else 0) }}</h4>
+    </div>
+  </div>
+</div>
+
+<div class="table-card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr><th>Número</th><th>Fecha</th><th>Cliente</th><th>Cajero</th><th>Subtotal</th><th>Descuento</th><th>Total</th><th>Pago</th></tr>
+      </thead>
+      <tbody>
+        {% for v in ventas %}
+        <tr>
+          <td><a href="{{ url_for('ventas.factura', id=v.id) }}" class="text-decoration-none fw-semibold">{{ v.numero }}</a></td>
+          <td class="small">{{ v.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+          <td>{{ v.cliente.nombre if v.cliente else 'Consumidor Final' }}</td>
+          <td class="small">{{ v.usuario.nombre }}</td>
+          <td>Q{{ "%.2f"|format(v.subtotal) }}</td>
+          <td class="text-danger">{{ ('Q'+("%.2f"|format(v.descuento))) if v.descuento else '—' }}</td>
+          <td class="fw-semibold text-success">Q{{ "%.2f"|format(v.total) }}</td>
+          <td><span class="badge bg-secondary">{{ v.metodo_pago }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-5">No hay ventas en este período.</td></tr>
+        {% endfor %}
+      </tbody>
+      {% if ventas %}
+      <tfoot class="table-light fw-bold">
+        <tr>
+          <td colspan="6" class="text-end">TOTAL PERÍODO:</td>
+          <td class="text-success">Q{{ "%.2f"|format(total) }}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+</div>
+{% endblock %}
